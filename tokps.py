@@ -771,6 +771,20 @@ def _report_dict(cfg: Config, results: Sequence[RunResult]) -> Dict[str, Any]:
     }
 
 
+def _sanitize_terminal_text(text: str) -> str:
+    """Keep unexpected model output from injecting terminal controls."""
+    cleaned = []
+    for char in text:
+        code = ord(char)
+        if char in "\n\t":
+            cleaned.append(char)
+        elif code < 32 or code == 127 or 0x80 <= code <= 0x9F:
+            cleaned.append(" ")
+        else:
+            cleaned.append(char)
+    return "".join(cleaned)
+
+
 def _safe_print(stream: TextIO, text: str) -> None:
     try:
         stream.write(text)
@@ -996,7 +1010,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                 meter.close()
             results.append(result)
             if cfg.show_output and not cfg.json_output:
-                text = result.text.rstrip()
+                text = _sanitize_terminal_text(result.text.rstrip())
                 if text:
                     _safe_print(sys.stderr, text + "\n\n")
 
@@ -1006,7 +1020,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             _safe_print(sys.stdout, _format_report(cfg, results) + "\n")
         return 0
     except TokpsError as exc:
-        _safe_print(sys.stderr, f"tokps: error: {exc}\n")
+        message = _sanitize_terminal_text(str(exc))
+        _safe_print(sys.stderr, f"tokps: error: {message}\n")
         return 1
     except KeyboardInterrupt:
         _safe_print(sys.stderr, "\ntokps: interrupted\n")

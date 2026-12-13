@@ -403,6 +403,16 @@ class CliTests(ServerTestCase):
 
 
 class HelperTests(unittest.TestCase):
+    def test_sanitizes_terminal_control_sequences(self) -> None:
+        cleaned = tokps._sanitize_terminal_text(
+            "hello\x1b[31m red\r\nbye\t!"
+        )
+        self.assertNotIn("\x1b", cleaned)
+        self.assertNotIn("\r", cleaned)
+        self.assertIn("hello", cleaned)
+        self.assertIn("\n", cleaned)
+        self.assertIn("\t", cleaned)
+
     def test_stats(self) -> None:
         stats = tokps._stats([1.0, None, 3.0])
         self.assertEqual(
