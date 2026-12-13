@@ -15,6 +15,7 @@ It uses only the Python standard library and never stores your API keys.
 from __future__ import annotations
 
 import argparse
+import errno
 import http.client
 import json
 import math
@@ -189,11 +190,25 @@ def _url_error(url: str, exc: urllib.error.URLError) -> TokpsError:
     reason = getattr(exc, "reason", exc)
     text = str(reason)
     lowered = text.lower()
-    if "refused" in lowered:
+    error_number = getattr(reason, "errno", None)
+    win_error = getattr(reason, "winerror", None)
+    refused = (
+        error_number == getattr(errno, "ECONNREFUSED", None)
+        or win_error == 10061
+        or "refused" in lowered
+        or "10061" in text
+    )
+    if refused:
         return TokpsError(
             f"could not connect to {url}: connection refused. Is the server running?"
         )
-    if isinstance(reason, socket.timeout) or "timed out" in lowered:
+    timed_out = (
+        isinstance(reason, socket.timeout)
+        or error_number == getattr(errno, "ETIMEDOUT", None)
+        or win_error == 10060
+        or "timed out" in lowered
+    )
+    if timed_out:
         return TokpsError(f"request to {url} timed out")
     return TokpsError(f"could not reach {url}: {text}")
 

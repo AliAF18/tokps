@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import contextlib
+import errno
 import io
 import json
 import pathlib
@@ -9,6 +10,7 @@ import threading
 import time
 import unittest
 import unittest.mock
+import urllib.error
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Callable, Dict, List
 
@@ -412,6 +414,23 @@ class HelperTests(unittest.TestCase):
         self.assertIn("hello", cleaned)
         self.assertIn("\n", cleaned)
         self.assertIn("\t", cleaned)
+
+    def test_url_error_detects_localized_windows_refusal(self) -> None:
+        refused = urllib.error.URLError(
+            ConnectionRefusedError(errno.ECONNREFUSED, "Connection refused")
+        )
+        message = str(tokps._url_error("http://example.test", refused)).lower()
+        self.assertIn("connection refused", message)
+
+        class LocalizedRefusal(Exception):
+            errno = None
+            winerror = 10061
+
+        localized = urllib.error.URLError(
+            LocalizedRefusal("Die Verbindung wurde abgelehnt")
+        )
+        message = str(tokps._url_error("http://example.test", localized)).lower()
+        self.assertIn("connection refused", message)
 
     def test_stats(self) -> None:
         stats = tokps._stats([1.0, None, 3.0])

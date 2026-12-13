@@ -179,7 +179,7 @@ Add `--show-output` to include the generated text in JSON, or to print it to std
 | `ttft_ms` | Request sent → first streamed text token. Includes network and queueing, because that is what you actually feel. |
 | `generation_seconds` | First text token → stream closed. |
 | `output_tok_s` | Output tokens ÷ `generation_seconds`. This is the client-observed streaming rate. |
-| `server_tok_s` | Ollama only: `eval_count ÷ eval_duration`. Excludes streaming and network overhead, so it is usually slightly higher. |
+| `server_tok_s` | Ollama only: `eval_count ÷ eval_duration`. Measures pure model evaluation; it can differ from the client rate, especially on short runs, because client timing includes buffering and stream scheduling. |
 | `wall_seconds` | Request sent → stream closed. Includes connection setup and the wait for the first token. |
 | `token_source` | `exact` when the provider reported usage, `estimated` when tokps counted non-empty stream chunks, `none` when no output arrived. |
 
